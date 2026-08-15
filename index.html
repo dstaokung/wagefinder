@@ -18,8 +18,9 @@
   header{background:var(--brand);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   header h1{font-size:17px;margin:0;font-weight:700;line-height:1.3}
   header .sub{font-size:12px;opacity:.85}
-  .layout{display:grid;grid-template-columns:minmax(360px,1fr) minmax(420px,1fr);gap:12px;padding:12px;height:calc(100vh - 52px)}
-  @media(max-width:900px){.layout{grid-template-columns:1fr;height:auto}}
+  .layout{padding:12px;height:calc(100vh - 52px);max-width:1180px;margin:0 auto}
+  .layout>.panel{height:100%}
+  @media(max-width:900px){.layout{height:auto}.layout>.panel{height:auto}}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
   .panel .head{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .grow{flex:1}
@@ -35,24 +36,16 @@
   .row{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid #eef1f4;cursor:pointer;align-items:flex-start}
   .row:hover{background:#f7fafd}
   .row.active{background:var(--brand-soft)}
+  .row.hrow{cursor:default;background:#f7f9fb;padding-left:39px}
+  .row.hrow:hover{background:#f7f9fb}
+  .row.hrow .name{color:#5b6672;font-weight:700}
   .row input[type=checkbox]{margin-top:3px;width:17px;height:17px;flex:none;cursor:pointer}
   .row .body{flex:1;min-width:0}
   .row .name{font-weight:600;line-height:1.35}
   .row .meta{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
   .row .price{font-weight:700;color:var(--brand);white-space:nowrap;text-align:right;min-width:96px}
   .row .price small{display:block;font-weight:400;color:var(--muted)}
-  .pg{display:inline-block;background:#eef2f6;border-radius:5px;padding:0 6px;font-size:12px;color:#425466;margin-left:6px}
   mark{background:#fff08a;padding:0 1px;border-radius:2px}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:#fbfcfd;max-height:132px;overflow:auto}
-  .chip{background:var(--brand-soft);border:1px solid #cfe0f3;color:#0b4b8a;border-radius:999px;padding:3px 8px;font-size:12.5px;display:flex;gap:6px;align-items:center}
-  .chip b{font-weight:600}
-  .chip button{border:0;background:transparent;color:#0b4b8a;padding:0 2px;font-size:14px;line-height:1;cursor:pointer}
-  .viewer{overflow:auto;flex:1;background:#8a949e;padding:12px;display:flex;flex-direction:column;gap:14px;align-items:center}
-  .sheet{position:relative;width:100%;max-width:820px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
-  .sheet img{width:100%;display:block}
-  .sheet .lbl{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 7px;border-radius:5px}
-  .hl{position:absolute;background:rgba(255,210,31,.45);border:1.5px solid var(--danger);border-radius:3px;mix-blend-mode:multiply}
-  .hl.focus{background:rgba(255,140,0,.42)}
   .empty{padding:26px 16px;color:var(--muted);text-align:center;line-height:1.7}
   .foot{padding:8px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fbfcfd}
   label.cb{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
@@ -92,12 +85,12 @@
     <div class="head">
       <div class="grow"><input id="q" type="search" placeholder="พิมพ์คำค้น เช่น เสาเข็ม, ทาสี, กระเบื้อง, NYY, ท่อ PVC …" autocomplete="off"></div>
     </div>
-    <div class="head" style="padding-top:0;border-bottom:1px solid var(--line)">
-      <select id="chap" style="max-width:100%"></select>
-      <label class="cb"><input type="checkbox" id="onlyPriced" checked> เฉพาะรายการที่มีค่าแรง</label>
-      <span class="hint" id="count"></span>
+    <div class="head" style="padding-top:0;gap:8px">
+      <select id="chap" style="flex:1 1 260px;width:auto"></select>
+      <select id="sub" style="flex:2 1 320px;width:auto"></select>
+      <label class="cb" style="flex:none;white-space:nowrap"><input type="checkbox" id="showSel">
+        แสดงรายการที่เลือก <b id="selN" style="color:var(--brand)"></b></label>
     </div>
-    <div id="chips" class="chips" hidden></div>
     <div id="results" class="results"></div>
     <div class="foot">
       <button class="primary" id="btnPrint">🖨️ พิมพ์หน้า 1 + หน้าที่เลือก</button>
@@ -107,22 +100,14 @@
       <div class="hint" style="flex-basis:100%">ในหน้าต่างพิมพ์ ให้เลือกกระดาษ <b>A4</b>, ระยะขอบ = <b>ไม่มี/None</b> และติ๊ก <b>กราฟิกพื้นหลัง (Background graphics)</b> เพื่อให้แถบไฮไลต์สีเหลืองติดไปด้วย</div>
     </div>
   </section>
-
-  <!-- RIGHT : page viewer -->
-  <section class="panel">
-    <div class="head">
-      <b class="grow" id="vTitle">ตัวอย่างเอกสาร</b>
-      <button id="btnCover">ดูหน้าปก (หน้า 1)</button>
-    </div>
-    <div id="viewer" class="viewer"></div>
-  </section>
 </div>
 
 <div id="printArea" class="print-area"></div>
 
+<script src="data.js"></script>
 <script>
 const PAGES = 'pages/';
-let DATA = null, ITEMS = [], SEL = new Map(), FOCUS = null;
+let DATA = null, ITEMS = [], SEL = new Map();
 
 const MARKS = /[ัิ-ฺ็-๎]/g;
 function norm(s){
@@ -132,19 +117,21 @@ function pad(n){return String(n).padStart(2,'0')}
 function imgSrc(pg){return PAGES+'p-'+pad(pg)+'.jpg'}
 function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 
-fetch('data.json').then(r=>r.json()).then(d=>{
+// ใช้ข้อมูลจาก data.js (เปิดไฟล์จากเครื่องได้เลย) ถ้าไม่มีค่อยดึง data.json
+(window.WAGE_DATA ? Promise.resolve(window.WAGE_DATA) : fetch('data.json').then(r=>r.json()))
+.then(d=>{
   DATA = d;
   ITEMS = d.items.map(it=>{
-    it.key = norm([it.no,it.nm,it.nt,it.un,it.rm,it.ch,it.sb].join(' '));
-    it.nkey = norm(it.nm);
+    it.key = norm([it.no,it.nm,it.nt,it.gp,it.un,it.rm,it.ch,it.sb].join(' '));
+    it.nkey = norm(it.nm + ' ' + (it.gp||''));
     return it;
   });
   ALLKEY = ITEMS.map(i=>i.key).join('|');
   const chaps = [...new Set(ITEMS.map(i=>i.ch).filter(Boolean))];
   const sel = document.getElementById('chap');
   sel.innerHTML = '<option value="">— ทุกหมวดงาน —</option>' + chaps.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  fillSubs();
   render();
-  showPages([1]);
 });
 
 /* ---------- search ---------- */
@@ -173,15 +160,31 @@ function hitStrict(key, t){
   if(key.includes(t)) return true;
   const s = SYN[t]; return !!(s && s.some(x=>key.includes(x)));
 }
+// เติมรายการหมวดย่อยตามหมวดงานที่เลือก
+function fillSubs(){
+  const chap = document.getElementById('chap').value;
+  const sel = document.getElementById('sub');
+  const keep = sel.value;
+  const subs = [...new Set(ITEMS.filter(i=>i.sb && (!chap || i.ch===chap)).map(i=>i.sb))];
+  sel.innerHTML = '<option value="">— ทุกหมวดย่อย —</option>' +
+    subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  sel.value = subs.includes(keep) ? keep : '';
+  sel.disabled = !subs.length;
+}
 let LOOSE = false;
-function search(){
+function search(ignoreSelOnly){
+  // โหมด "แสดงรายการที่เลือก" = ไม่สนคำค้น/หมวด แสดงเฉพาะที่ติ๊กไว้ เรียงตามหน้าเอกสาร
+  if(!ignoreSelOnly && document.getElementById('showSel').checked){
+    LOOSE = false;
+    return [...SEL.values()].sort((a,b)=> a.pg-b.pg || a.i-b.i);
+  }
   const raw = document.getElementById('q').value.trim();
   const chap = document.getElementById('chap').value;
-  const onlyPriced = document.getElementById('onlyPriced').checked;
+  const sub = document.getElementById('sub').value;
   const terms = raw.split(/\s+/).filter(Boolean).map(norm).filter(Boolean);
   const base = ITEMS.filter(it=>{
-    if(onlyPriced && it.t!==1) return false;
     if(chap && it.ch!==chap) return false;
+    if(sub && it.sb!==sub) return false;
     return true;
   });
   let out = base.filter(it=> terms.every(t=>hitStrict(it.key,t)));
@@ -198,12 +201,17 @@ function search(){
       LOOSE = out.length > 0;
     }
   }
-  if(terms.length && !LOOSE){
-    const first = terms[0];
-    out.sort((a,b)=>{
-      const sa = norm(a.nm).includes(first)?0:1, sb = norm(b.nm).includes(first)?0:1;
-      return sa-sb || a.i-b.i;
-    });
+  // มีคำค้น = เรียงตามความตรงของคำ แถวหัวข้อจึงไม่มีความหมาย (ชื่อกลุ่มยังอยู่ใต้ชื่อรายการ)
+  // ไม่มีคำค้น = ไล่ดูตามลำดับในเอกสาร จึงคงแถวหัวข้อไว้
+  if(terms.length){
+    out = out.filter(it=>it.t===1);
+    if(!LOOSE){
+      const first = terms[0];
+      out.sort((a,b)=>{
+        const sa = norm(a.nm).includes(first)?0:1, sb = norm(b.nm).includes(first)?0:1;
+        return sa-sb || a.i-b.i;
+      });
+    }
   }
   return out.slice(0,400);
 }
@@ -220,21 +228,37 @@ function hi(text, raw){
 }
 
 function render(){
-  const raw = document.getElementById('q').value.trim();
+  const selOnly = document.getElementById('showSel').checked;
+  // อยู่ในโหมดแสดงรายการที่เลือก = ปิดช่องค้นหา/หมวด กันเข้าใจผิดว่าค้นแล้วไม่ทำงาน
+  document.getElementById('q').disabled = selOnly;
+  document.getElementById('chap').disabled = selOnly;
+  document.getElementById('sub').disabled = selOnly || document.getElementById('sub').options.length <= 1;
+  const raw = selOnly ? '' : document.getElementById('q').value.trim();
   const list = search();
   const box = document.getElementById('results');
-  document.getElementById('count').textContent = 'พบ ' + list.length + ' รายการ'
-    + (list.length>=400?' (แสดง 400 แรก)':'') + (LOOSE?' · แสดงผลใกล้เคียง':'');
-  if(!list.length){ box.innerHTML = '<div class="empty">ไม่พบรายการที่ค้นหา<br><span class="hint">ลองใช้คำสั้นลง เช่น “เข็ม” “สี” “ท่อ” หรือเลือกหมวดงานด้านบน</span></div>'; return; }
-  box.innerHTML = list.map(it=>{
+  if(!list.length){
+    box.innerHTML = document.getElementById('showSel').checked
+      ? '<div class="empty">ยังไม่ได้เลือกรายการ<br><span class="hint">เอาติ๊ก “แสดงรายการที่เลือก” ออก แล้วคลิกรายการที่ต้องการ</span></div>'
+      : '<div class="empty">ไม่พบรายการที่ค้นหา<br><span class="hint">ลองใช้คำสั้นลง เช่น “เข็ม” “สี” “ท่อ” หรือเลือกหมวดงานด้านบน</span></div>';
+    return; }
+  const loose = LOOSE ? '<div class="hint" style="padding:7px 12px;background:#fff8e1;border-bottom:1px solid var(--line)">'
+    + 'ไม่พบคำค้นแบบตรงตัว — แสดงรายการที่ใกล้เคียงแทน</div>' : '';
+  box.innerHTML = loose + list.map(it=>{
     const checked = SEL.has(it.i)?'checked':'';
     const price = it.pr ? it.pr+' <small>บาท/'+esc(it.un||'-')+'</small>' : '';
-    const meta = [it.no?('ข้อ '+it.no):'', it.nt, it.rm].filter(Boolean).map(esc).join(' · ');
-    return `<div class="row ${FOCUS===it.i?'active':''}" data-i="${it.i}">
+    const meta = [it.no?('ข้อ '+it.no):'', it.gp, it.nt, it.rm].filter(Boolean).map(esc).join(' · ');
+    // แถวที่ไม่มีค่าแรง = หัวข้อ/หมายเหตุ เลือกไปพิมพ์ไม่ได้ จึงไม่ต้องมีช่องติ๊ก
+    if(it.t !== 1) return `<div class="row hrow">
+      <div class="body">
+        <div class="name">${hi(it.nm,raw)}</div>
+        <div class="meta">${meta || esc(it.sb || it.ch)}</div>
+      </div>
+    </div>`;
+    return `<div class="row ${SEL.has(it.i)?'active':''}" data-i="${it.i}">
       <input type="checkbox" data-i="${it.i}" ${checked}>
       <div class="body">
-        <div class="name">${hi(it.nm,raw)}<span class="pg">หน้า ${it.pg}</span></div>
-        <div class="meta">${meta || esc(it.ch)}</div>
+        <div class="name">${hi(it.nm,raw)}</div>
+        <div class="meta">${meta || esc(it.sb || it.ch)}</div>
       </div>
       <div class="price">${price}</div>
     </div>`;
@@ -247,66 +271,40 @@ document.getElementById('results').addEventListener('click', e=>{
   if(!row) return;
   const id = +row.dataset.i;
   const it = ITEMS.find(x=>x.i===id);
-  if(cb){ if(cb.checked) SEL.set(id,it); else SEL.delete(id); drawChips(); showSelectionOr(it); return; }
-  FOCUS = id;
-  render();
-  showPages([1,it.pg], it);
+  if(!it || it.t !== 1) return;   // แถวหัวข้อ (ไม่มีค่าแรง) เลือกไม่ได้
+  if(cb){ if(cb.checked) SEL.set(id,it); else SEL.delete(id); drawChips(); return; }
+  // คลิกที่แถวไหนก็ได้ = ติ๊ก/เอาติ๊กออก
+  if(SEL.has(id)) SEL.delete(id); else SEL.set(id,it);
+  drawChips(); render();
 });
 
-['q','chap','onlyPriced'].forEach(id=>{
-  const el = document.getElementById(id);
-  el.addEventListener('input', ()=>{ render(); });
-  el.addEventListener('change', ()=>{ render(); });
-});
+// หมายเหตุ: ช่องค้นหาใช้เฉพาะ event 'input'
+// ถ้าผูก 'change' ด้วย เวลาคลิกรายการครั้งแรกหลังพิมพ์ ช่องค้นหาจะ blur แล้ว render ใหม่
+// ทำให้ปุ่มเมาส์ปล่อยบนอิลิเมนต์ที่ถูกสร้างใหม่ เบราว์เซอร์จะไม่ยิง event click (คลิกแล้วเหมือนไม่ติด)
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('chap').addEventListener('change', ()=>{ fillSubs(); render(); });
+document.getElementById('sub').addEventListener('change', render);
 
-/* ---------- selected chips ---------- */
+/* ---------- ตัวนับรายการที่เลือก ---------- */
 function drawChips(){
-  const box = document.getElementById('chips');
-  if(!SEL.size){ box.hidden = true; box.innerHTML=''; return; }
-  box.hidden = false;
-  box.innerHTML = '<span class="hint" style="align-self:center">เลือกไว้ '+SEL.size+' รายการ:</span>' +
-    [...SEL.values()].map(it=>`<span class="chip"><b>น.${it.pg}</b> ${esc(it.nm.slice(0,28))}${it.pr?' — '+it.pr:''}<button data-i="${it.i}" title="เอาออก">✕</button></span>`).join('');
+  document.getElementById('selN').textContent = SEL.size ? '(' + SEL.size + ')' : '';
 }
-document.getElementById('chips').addEventListener('click', e=>{
-  const b = e.target.closest('button[data-i]'); if(!b) return;
-  SEL.delete(+b.dataset.i); drawChips(); render(); showSelectionOr(null);
-});
-document.getElementById('btnClear').onclick = ()=>{ SEL.clear(); drawChips(); render(); showPages([1]); };
+document.getElementById('showSel').addEventListener('change', render);
+document.getElementById('btnClear').onclick = ()=>{ SEL.clear(); drawChips(); render(); };
 document.getElementById('btnSelAll').onclick = ()=>{
-  const list = search().filter(x=>x.t===1);
+  const list = search(true).filter(x=>x.t===1);
   if(!list.length) return;
   if(list.length>60 && !confirm('จะเลือก '+list.length+' รายการ (พิมพ์หลายหน้า) ต้องการดำเนินการต่อหรือไม่?')) return;
   list.forEach(it=>SEL.set(it.i,it));
-  drawChips(); render(); showSelectionOr(null);
+  drawChips(); render();
 };
-document.getElementById('btnCover').onclick = ()=> showPages([1]);
 
-/* ---------- viewer ---------- */
+/* ---------- ตำแหน่งไฮไลต์บนหน้ากระดาษ (ใช้ตอนพิมพ์) ---------- */
 function hlStyle(it){
   const padY = 0.0022;
   const top = (it.y0 - padY)*100, h = (it.y1 - it.y0 + padY*2)*100;
   const left = DATA.x0*100, w = (DATA.x1 - DATA.x0)*100;
   return `left:${left}%;top:${top}%;width:${w}%;height:${h}%`;
-}
-function showSelectionOr(it){
-  if(it) return showPages([1,it.pg], it);
-  const pgs = [...new Set([1, ...[...SEL.values()].map(x=>x.pg)])].sort((a,b)=>a-b);
-  showPages(pgs);
-}
-function showPages(pgs, focusItem){
-  const v = document.getElementById('viewer');
-  const uniq = [...new Set(pgs)];
-  document.getElementById('vTitle').textContent = 'ตัวอย่างเอกสาร — หน้า ' + uniq.join(', ');
-  v.innerHTML = uniq.map(pg=>{
-    const hls = [...SEL.values()].filter(x=>x.pg===pg);
-    if(focusItem && focusItem.pg===pg && !hls.some(x=>x.i===focusItem.i)) hls.push(focusItem);
-    const marks = hls.map(x=>`<div class="hl ${focusItem&&x.i===focusItem.i?'focus':''}" style="${hlStyle(x)}"></div>`).join('');
-    return `<div class="sheet" data-pg="${pg}"><span class="lbl">หน้า ${pg}</span><img src="${imgSrc(pg)}" alt="หน้า ${pg}" loading="lazy">${marks}</div>`;
-  }).join('');
-  if(focusItem && uniq.length>1){
-    const el = v.querySelector(`.sheet[data-pg="${focusItem.pg}"]`);
-    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
-  }
 }
 
 /* ---------- print ---------- */
@@ -322,7 +320,7 @@ document.getElementById('btnPrint').onclick = ()=>{
   });
   if(document.getElementById('withSummary').checked){
     const rows = [...SEL.values()].sort((a,b)=>a.pg-b.pg||a.i-b.i).map(it=>`<tr>
-      <td class="n">${esc(it.no||'')}</td><td>${esc(it.nm)}${it.rm?'<br><small>'+esc(it.rm)+'</small>':''}</td>
+      <td class="n">${esc(it.no||'')}</td><td>${it.gp?esc(it.gp)+' ':''}${esc(it.nm)}${it.rm?'<br><small>'+esc(it.rm)+'</small>':''}</td>
       <td class="n">${esc(it.un||'')}</td><td class="n">${esc(it.pr||'')}</td><td class="n">${it.pg}</td></tr>`).join('');
     html += `<div class="p-sheet p-summary"><h2>สรุปรายการค่าแรงที่เลือก</h2>
       <table><thead><tr><th style="width:12%">ลำดับที่</th><th>รายการ</th><th style="width:12%">หน่วย</th>
