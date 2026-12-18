@@ -96,8 +96,12 @@
       <button class="primary" id="btnPrint">🖨️ พิมพ์หน้า 1 + หน้าที่เลือก</button>
       <button id="btnSelAll">เลือกผลลัพธ์ทั้งหมด</button>
       <button id="btnClear">ล้างรายการที่เลือก</button>
+      <button id="btnSave" title="ดาวน์โหลดรายการที่เลือกเป็นไฟล์ .json เก็บไว้ใช้ภายหลัง">💾 บันทึกเป็นไฟล์ JSON</button>
+      <button id="btnLoad" title="เปิดไฟล์ .json ที่เคยบันทึกไว้">📂 เปิดไฟล์ JSON</button>
+      <input type="file" id="fileLoad" accept=".json,application/json" hidden>
       <label class="cb"><input type="checkbox" id="withSummary"> แนบตารางสรุปรายการที่เลือก</label>
       <div class="hint" style="flex-basis:100%">ในหน้าต่างพิมพ์ ให้เลือกกระดาษ <b>A4</b>, ระยะขอบ = <b>ไม่มี/None</b> และติ๊ก <b>กราฟิกพื้นหลัง (Background graphics)</b> เพื่อให้แถบไฮไลต์สีเหลืองติดไปด้วย</div>
+      <div class="hint" id="saveState" style="flex-basis:100%"></div>
     </div>
   </section>
 </div>
@@ -131,6 +135,7 @@ function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':
   const sel = document.getElementById('chap');
   sel.innerHTML = '<option value="">— ทุกหมวดงาน —</option>' + chaps.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
   fillSubs();
+  restoreSel();
   render();
 });
 
@@ -288,9 +293,74 @@ document.getElementById('sub').addEventListener('change', render);
 /* ---------- ตัวนับรายการที่เลือก ---------- */
 function drawChips(){
   document.getElementById('selN').textContent = SEL.size ? '(' + SEL.size + ')' : '';
+  saveSel();   // ทุกครั้งที่รายการที่เลือกเปลี่ยน = บันทึกลงเบราว์เซอร์ทันที
 }
+
+/* ---------- บันทึกรายการที่เลือกไว้ในเบราว์เซอร์ (กันหายเวลารีเฟรช/ปิดเบราว์เซอร์) ---------- */
+const STORE_KEY = 'wagefinder.selection.v1';
+function setSaveState(msg){ document.getElementById('saveState').textContent = msg; }
+function saveSel(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({ids:[...SEL.keys()], at:new Date().toISOString()}));
+    setSaveState(SEL.size ? '✔ บันทึกรายการที่เลือก ' + SEL.size + ' รายการไว้ในเบราว์เซอร์แล้ว (รีเฟรชหรือปิดเบราว์เซอร์ก็ไม่หาย)' : '');
+  }catch(e){
+    setSaveState('⚠ เบราว์เซอร์นี้ไม่อนุญาตให้บันทึกข้อมูล (เช่น โหมดไม่ระบุตัวตน) — ใช้ปุ่ม “บันทึกเป็นไฟล์ JSON” แทน');
+  }
+}
+function restoreSel(){
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); }catch(e){}
+  if(saved && Array.isArray(saved.ids)){
+    saved.ids.forEach(id=>{ const it = ITEMS.find(x=>x.i===id && x.t===1); if(it) SEL.set(it.i,it); });
+  }
+  drawChips();
+}
+
+/* ---------- บันทึก/เปิด ไฟล์ JSON ---------- */
+document.getElementById('btnSave').onclick = ()=>{
+  if(!SEL.size){ alert('ยังไม่ได้เลือกรายการ จึงไม่มีอะไรให้บันทึก'); return; }
+  const items = [...SEL.values()].sort((a,b)=>a.pg-b.pg||a.i-b.i)
+    .map(it=>({i:it.i, no:it.no, nm:it.nm, gp:it.gp, un:it.un, pr:it.pr, pg:it.pg}));
+  const doc = {app:'wagefinder', type:'selection', version:1, savedAt:new Date().toISOString(),
+    count:items.length, items};
+  const blob = new Blob([JSON.stringify(doc,null,2)], {type:'application/json'});
+  const d = new Date(), ymd = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'wagefinder-selection-'+ymd+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+};
+document.getElementById('btnLoad').onclick = ()=> document.getElementById('fileLoad').click();
+document.getElementById('fileLoad').addEventListener('change', e=>{
+  const f = e.target.files[0];
+  e.target.value = '';   // ให้เลือกไฟล์เดิมซ้ำได้
+  if(!f) return;
+  f.text().then(txt=>{
+    let doc;
+    try{ doc = JSON.parse(txt); }catch(err){ alert('ไฟล์นี้ไม่ใช่ไฟล์ JSON ที่ถูกต้อง'); return; }
+    const list = Array.isArray(doc) ? doc : (doc && doc.items);
+    if(!Array.isArray(list)){ alert('ไม่พบรายการในไฟล์นี้\n(ต้องเป็นไฟล์ที่บันทึกจากปุ่ม “บันทึกเป็นไฟล์ JSON”)'); return; }
+    // จับคู่ด้วยเลขรายการ (i) ก่อน ถ้าไม่ตรง (ข้อมูลอัปเดต) ค่อยจับคู่ด้วย ลำดับที่ + ชื่อรายการ
+    const found = []; let miss = 0;
+    list.forEach(x=>{
+      const id = typeof x==='number' ? x : x && x.i;
+      let it = ITEMS.find(r=>r.i===id && r.t===1 && (x.nm===undefined || r.nm===x.nm));
+      if(!it && x && x.nm) it = ITEMS.find(r=>r.t===1 && r.nm===x.nm && (r.no||'')===(x.no||'') && (r.gp||'')===(x.gp||''));
+      if(it) found.push(it); else miss++;
+    });
+    if(!found.length){ alert('ไม่พบรายการในไฟล์ที่ตรงกับบัญชีค่าแรงชุดนี้'); return; }
+    if(SEL.size && confirm('ตอนนี้มีรายการที่เลือกอยู่ '+SEL.size+' รายการ\n\nตกลง = แทนที่ด้วยรายการจากไฟล์\nยกเลิก = เพิ่มรวมกับรายการเดิม')) SEL.clear();
+    found.forEach(it=>SEL.set(it.i,it));
+    drawChips(); render();
+    alert('เปิดไฟล์แล้ว: ได้ '+found.length+' รายการ' + (miss ? '\n(มี '+miss+' รายการที่ไม่พบในบัญชีค่าแรงปัจจุบัน จึงข้ามไป)' : ''));
+  });
+});
 document.getElementById('showSel').addEventListener('change', render);
-document.getElementById('btnClear').onclick = ()=>{ SEL.clear(); drawChips(); render(); };
+document.getElementById('btnClear').onclick = ()=>{
+  if(SEL.size && !confirm('ล้างรายการที่เลือกทั้งหมด '+SEL.size+' รายการ?\n(รายการที่บันทึกไว้ในเบราว์เซอร์จะถูกล้างด้วย)')) return;
+  SEL.clear(); drawChips(); render();
+};
 document.getElementById('btnSelAll').onclick = ()=>{
   const list = search(true).filter(x=>x.t===1);
   if(!list.length) return;
